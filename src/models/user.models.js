@@ -6,6 +6,11 @@ const userSchema = new Schema({
     userName: String,
     email: String,
     password: String,
+    avatar :{
+       url: { type: String },
+        public_id: { type: String }
+    },
+    
     refreshToken: String
 }, { timestamps: true })
 
