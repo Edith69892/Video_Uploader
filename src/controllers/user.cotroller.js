@@ -16,6 +16,8 @@ const registerUser = asyncHandler(async (req, res, next) => {
 
     const avatarLocalPath = req.file?.path;
 
+    console.log(avatarLocalPath)
+
     if (!avatarLocalPath) {
         throw new ApiError(400, "avatar file is required");
     }
@@ -40,4 +42,31 @@ const registerUser = asyncHandler(async (req, res, next) => {
     return res.status(200).json(new ApiResponse(200, "user register successfully.", createdUser))
 })
 
-export {registerUser}
+const login = asyncHandler( async (req,res,next) => {
+
+    const {email, password} = req.body
+
+    if(!email){
+        throw new ApiError(400, "Email is required.")
+    }
+    
+    //find User using email
+
+    const user = await User.findOne({email})
+
+    if(!user){
+        throw new ApiError(400, "User not found.",{})
+    }
+
+    const isPasswordCorrect = user.isPasswordMatched(password);
+
+    if(!isPasswordCorrect){
+        throw new ApiError(401, "Password incorrect.",{})
+    }
+
+    const loggedInUser = await User.findById(user?._id).select("-password -refreshToken");
+
+    return res.status(200).json(new ApiResponse(200, "User logged in successfully.", loggedInUser))
+}) 
+
+export {registerUser, login}
