@@ -4,18 +4,18 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { uploadFileOnCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponsse.js";
- import { v2 as cloudinary } from "cloudinary";
+import { v2 as cloudinary } from "cloudinary";
 
-const publishVideo = asyncHandler( async(req,res,next) => {
-    const {title, description} = req.body;
+const publishVideo = asyncHandler(async (req, res, next) => {
+    const { title, description } = req.body;
 
     const videoPath = req.files?.video?.[0]?.path;
     const thumbnailPath = req.files?.thumbnail?.[0]?.path;
 
-    if(!videoPath){
+    if (!videoPath) {
         throw new ApiError(400, "Video required.");
     }
-    if(!thumbnailPath){
+    if (!thumbnailPath) {
         throw new ApiError(400, "Thumbnail required.");
     }
 
@@ -23,37 +23,37 @@ const publishVideo = asyncHandler( async(req,res,next) => {
     const uploadVideo = await uploadFileOnCloudinary(videoPath);
     const uploadThumbnail = await uploadFileOnCloudinary(thumbnailPath);
 
-    if(!uploadVideo){
+    if (!uploadVideo) {
         throw new ApiError(400, "Upload video unsuccessful")
     }
     console.log(uploadVideo);
-    
+
 
     const video = await Video.create({
-        video : {
-            url : uploadVideo.url,
-            public_id : uploadVideo.public_id
+        video: {
+            url: uploadVideo.url,
+            public_id: uploadVideo.public_id
         },
-        thumbnail : {
-            url : uploadThumbnail.url,
-            public_id : uploadThumbnail.public_id
+        thumbnail: {
+            url: uploadThumbnail.url,
+            public_id: uploadThumbnail.public_id
         },
         title,
         description,
-        owner : req.user._id,
+        owner: req.user._id,
         duration,
-        isPublished : true
+        isPublished: true
     })
 
     return res.status(200).json(new ApiResponse(200, "Video upload successfully", video))
 })
 
-const updateVideoDetails = asyncHandler( async (req,res,next) => {
-    const {videoId} = req.params;
+const updateVideoDetails = asyncHandler(async (req, res, next) => {
+    const { videoId } = req.params;
 
     const video = await Video.findById(videoId);
 
-    if(video?.owner.toString() !== req.user?._id.toString()) {
+    if (video?.owner.toString() !== req.user?._id.toString()) {
         throw new ApiError(401, "You have no access of update the video details because you are not owner.")
     }
 
@@ -61,30 +61,30 @@ const updateVideoDetails = asyncHandler( async (req,res,next) => {
     const thumbnailPath = req.file?.path
     let newThumbnail = null;
 
-    if(thumbnailPath){
+    if (thumbnailPath) {
         newThumbnail = await uploadFileOnCloudinary(thumbnailPath)
     }
 
-    if(newThumbnail){
-        video.thumbnail= {
-            url : newThumbnail.url,
-            public_id : newThumbnail.public_id
+    if (newThumbnail) {
+        video.thumbnail = {
+            url: newThumbnail.url,
+            public_id: newThumbnail.public_id
         }
     }
-    await Video.findByIdAndUpdate(video._id,{
-        title : req.body.title || video.title,
-        description : req.body.description || video.description,
+    await Video.findByIdAndUpdate(video._id, {
+        title: req.body.title || video.title,
+        description: req.body.description || video.description,
     })
 
     await video.save();
 
     //delete old thumbnail
 
-    if(newThumbnail && oldThumbnailId){
+    if (newThumbnail && oldThumbnailId) {
         try {
             await cloudinary.uploader.destroy(oldThumbnailId)
         } catch (error) {
-             console.error("Error deleting old thumbnail:", err.message);
+            console.error("Error deleting old thumbnail:", err.message);
         }
     }
 
@@ -92,37 +92,67 @@ const updateVideoDetails = asyncHandler( async (req,res,next) => {
 })
 
 
-const deleteVideo = asyncHandler( async (req,res,next) => {
+const deleteVideo = asyncHandler(async (req, res, next) => {
     const { videoId } = req.params;
 
     const video = await Video.findById(videoId);
 
-    if(video?.owner.toString() !== req.user?._id.toString()) {
+    if (video?.owner.toString() !== req.user?._id.toString()) {
         throw new ApiError(401, "You have no access of update the video details because you are not owner.")
     }
 
-    cloudinary.uploader.destroy(video.video.public_id, {resource_type: "video"});
+    cloudinary.uploader.destroy(video.video.public_id, { resource_type: "video" });
     cloudinary.uploader.destroy(video.thumbnail.public_id);
 
     await Video.findByIdAndDelete(videoId);
 
-    return res.status(200).json(new ApiResponse(200 , "deleted sucessfully."))
+    return res.status(200).json(new ApiResponse(200, "deleted sucessfully."))
 })
 
-const getAllPublishedVideos = asyncHandler(async (req,res,next) => {
-    const publishVideos = await Video.find({isPublished : true})
-    .sort({createdAt : -1})
-    .populate("owner", "avatar userName")
-    
+const getAllPublishedVideos = asyncHandler(async (req, res, next) => {
+    const publishVideos = await Video.find({ isPublished: true })
+        .sort({ createdAt: -1 })
+        .populate("owner", "avatar userName")
+
     return res.status(200).json(new ApiResponse(200, "Published videos fetched successfully", publishVideos))
 })
 
-const getVideoById = asyncHandler( async (req,res,next) => {
-    const {videoId} = req.params;
+const getVideoById = asyncHandler(async (req, res, next) => {
+    const { videoId } = req.params;
 
     const video = await Video.findById(videoId).populate("owner", "userName avatar");
 
     return res.status(200).json(new ApiResponse(200, "Video fetched successfully.", video))
 })
 
-export {publishVideo, updateVideoDetails, deleteVideo, getAllPublishedVideos, getVideoById}
+
+const togglePublishedStatus = asyncHandler(async (req, res, next) => {
+    const { videoId } = req.params;
+
+    const video = await Video.findById(videoId)
+
+    if (video?.owner.toString() !== req.user?._id.toString()) {
+        throw new ApiError(401, "You have no access of update the video details because you are not owner.")
+    }
+
+    const PublishedStatus = await Video.findOneAndUpdate(video?._id,
+        {
+            $set: {
+                isPublished: !video?.isPublished,
+            },
+        },
+        {
+            new: true
+        })
+
+        return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        PublishedStatus,
+        "video publish status toggled successfully"
+      )
+    );
+})
+export { publishVideo, updateVideoDetails, deleteVideo, getAllPublishedVideos, getVideoById, togglePublishedStatus }
