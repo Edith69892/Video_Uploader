@@ -54,7 +54,7 @@ const updateVideoDetails = asyncHandler(async (req, res, next) => {
     const video = await Video.findById(videoId);
 
     if (video?.owner.toString() !== req.user?._id.toString()) {
-        throw new ApiError(401, "You have no access of update the video details because you are not owner.")
+        throw new ApiError(401, "You don’t have permission to update this video because you’re not the owner.")
     }
 
     const oldThumbnailId = video.thumbnail.public_id
@@ -71,10 +71,9 @@ const updateVideoDetails = asyncHandler(async (req, res, next) => {
             public_id: newThumbnail.public_id
         }
     }
-    await Video.findByIdAndUpdate(video._id, {
-        title: req.body.title || video.title,
-        description: req.body.description || video.description,
-    })
+
+    if (req.body.title) video.title = req.body.title;
+    if (req.body.description) video.description = req.body.description;
 
     await video.save();
 
@@ -84,7 +83,7 @@ const updateVideoDetails = asyncHandler(async (req, res, next) => {
         try {
             await cloudinary.uploader.destroy(oldThumbnailId)
         } catch (error) {
-            console.error("Error deleting old thumbnail:", err.message);
+            console.error("Error deleting old thumbnail:", error.message);
         }
     }
 
@@ -98,11 +97,11 @@ const deleteVideo = asyncHandler(async (req, res, next) => {
     const video = await Video.findById(videoId);
 
     if (video?.owner.toString() !== req.user?._id.toString()) {
-        throw new ApiError(401, "You have no access of update the video details because you are not owner.")
+        throw new ApiError(401, "You don’t have permission to delete this video because you’re not the owner.")
     }
 
-    cloudinary.uploader.destroy(video.video.public_id, { resource_type: "video" });
-    cloudinary.uploader.destroy(video.thumbnail.public_id);
+    await cloudinary.uploader.destroy(video.video.public_id, { resource_type: "video" });
+    await cloudinary.uploader.destroy(video.thumbnail.public_id);
 
     await Video.findByIdAndDelete(videoId);
 
@@ -135,22 +134,18 @@ const togglePublishedStatus = asyncHandler(async (req, res, next) => {
         throw new ApiError(401, "You have no access of update the video details because you are not owner.")
     }
 
-    const PublishedStatus = await Video.findOneAndUpdate(video?._id,
-        {
-            $set: {
-                isPublished: !video?.isPublished,
-            },
-        },
-        {
-            new: true
-        })
+    const toggledVideo = await Video.findByIdAndUpdate(
+        video._id,
+        { $set: { isPublished: !video.isPublished } },
+        { new: true }
+    );
 
     return res
         .status(200)
         .json(
             new ApiResponse(
                 200,
-                PublishedStatus,
+                toggledVideo,
                 "video publish status toggled successfully"
             )
         );
