@@ -27,7 +27,7 @@ const registerUser = asyncHandler(async (req, res, next) => {
 
     const avatar = await uploadFileOnCloudinary(avatarLocalPath)
 
-    if(!avatar){
+    if (!avatar) {
         throw new ApiError(400, "Avatar file is required, erro in cludinary");
     }
 
@@ -35,9 +35,9 @@ const registerUser = asyncHandler(async (req, res, next) => {
         userName,
         email,
         password,
-        avatar : {
-            url : avatar.url,
-            public_id : avatar.public_id
+        avatar: {
+            url: avatar.url,
+            public_id: avatar.public_id
         }
     })
 
@@ -45,26 +45,26 @@ const registerUser = asyncHandler(async (req, res, next) => {
     return res.status(200).json(new ApiResponse(200, "user register successfully.", createdUser))
 })
 
-const login = asyncHandler( async (req,res,next) => {
+const login = asyncHandler(async (req, res, next) => {
 
-    const {email, password} = req.body
+    const { email, password } = req.body
 
-    if(!email){
+    if (!email) {
         throw new ApiError(400, "Email is required.")
     }
-    
+
     //find User using email
 
-    const user = await User.findOne({email})
+    const user = await User.findOne({ email })
 
-    if(!user){
-        throw new ApiError(400, "User not found.",{})
+    if (!user) {
+        throw new ApiError(400, "User not found.", {})
     }
 
     const isPasswordCorrect = user.isPasswordMatched(password);
 
-    if(!isPasswordCorrect){
-        throw new ApiError(401, "Password incorrect.",{})
+    if (!isPasswordCorrect) {
+        throw new ApiError(401, "Password incorrect.", {})
     }
 
     // const accessToken =  jwt.sign(
@@ -74,31 +74,33 @@ const login = asyncHandler( async (req,res,next) => {
     //  )
 
     //  console.log(accessToken);
-     
+
     //  const refreshToken =  jwt.sign(
     //      {_id: user._id},
     //      "Kumar",
     //      {expiresIn : "10d"}
     //   )
     //  console.log(refreshToken);
-    
-    const {accessToken, refreshToken} = await generateRefreshAndAccessToken(user._id)
+
+    const { accessToken, refreshToken } = await generateRefreshAndAccessToken(user._id)
 
     const loggedInUser = await User.findById(user?._id).select("-password -refreshToken");
 
     const options = {
-        httpOnly : true,
-        secure : true
+        httpOnly: true,
+        secure: true
     }
 
     return res
-    .status(200)
-    .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", refreshToken, options)
-    .json(new ApiResponse(200, "User logged in successfully.", {loggedInUser, accessToken, refreshToken}))
-}) 
+        .status(200)
+        .cookie("accessToken", accessToken, options)
+        .cookie("refreshToken", refreshToken, options)
+        .json(new ApiResponse(200, "User logged in successfully.", { loggedInUser, accessToken, refreshToken }))
+})
 
+const logout = asyncHandler(async (req, res, next) => {
+    return res.status(200).json(new ApiResponse(200, "userLogout successfully.", req.user.userName))
+})
 
-
-export {registerUser, login}
+export { registerUser, login, logout }
 
