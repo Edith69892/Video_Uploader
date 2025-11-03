@@ -22,7 +22,7 @@ const uploadFileOnCloudinary = async (fp) => {
         console.log(result.url)
 
         fs.unlinkSync(fp)
-        return response
+        return result
 
     } catch (error) {
         console.error(error)
