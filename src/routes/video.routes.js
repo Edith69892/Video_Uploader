@@ -27,4 +27,6 @@ router
     .patch(upload.single("thumbnail"), updateVideoDetails)
     .delete(deleteVideo)
 
+    router.route("/toggle/publish/:videoId").patch(togglePublishStatus);
+    
 export default router

@@ -3,7 +3,7 @@ import { Video } from "../models/video.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { uploadFileOnCloudinary } from "../utils/cloudinary.js";
-import { ApiResponse } from "../utils/ApiResponsse.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
 import { v2 as cloudinary } from "cloudinary";
 
 const publishVideo = asyncHandler(async (req, res, next) => {
@@ -145,14 +145,15 @@ const togglePublishedStatus = asyncHandler(async (req, res, next) => {
             new: true
         })
 
-        return res
-    .status(200)
-    .json(
-      new ApiResponse(
-        200,
-        PublishedStatus,
-        "video publish status toggled successfully"
-      )
-    );
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                PublishedStatus,
+                "video publish status toggled successfully"
+            )
+        );
 })
+
 export { publishVideo, updateVideoDetails, deleteVideo, getAllPublishedVideos, getVideoById, togglePublishedStatus }
