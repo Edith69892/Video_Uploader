@@ -105,7 +105,7 @@ const logout = asyncHandler(async (req, res, next) => {
 
 const getUser = asyncHandler(async (req,res,next) => {
     const user = await User.findById(req.user?._id).select("-password -refreshToken")
-    const videos = await Video.find({owner : user._id, isPublished: true}).sort({createdAt : -1}).select("title thumbnail url createdAt");
+    const videos = await Video.find({owner : user._id, isPublished: true}).sort({createdAt : -1}).select("title description video thumbnail  createdAt");
 
     return res.status(200).json(new ApiResponse(200, "User details fetched Successfully.", {user: user,videos : videos}))
 })
