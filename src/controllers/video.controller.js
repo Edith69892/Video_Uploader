@@ -23,7 +23,7 @@ const publishVideo = asyncHandler(async (req, res, next) => {
     const uploadVideo = await uploadFileOnCloudinary(videoPath);
     const uploadThumbnail = await uploadFileOnCloudinary(thumbnailPath);
 
-    if (!uploadVideo) {
+    if (!uploadVideo || !uploadThumbnail) {
         throw new ApiError(400, "Upload video unsuccessful")
     }
     console.log(uploadVideo);
