@@ -18,10 +18,13 @@ router.route("/").post(
             maxCount: 1
         }
     ]), publishVideo)
-    .get(getAllPublishedVideos)
-    .get(getVideoById)
 
-router.route("/:videoId").patch(upload.single("thumbnail"), updateVideoDetails)
-.delete(deleteVideo)
+router.route("/").get(getAllPublishedVideos)
+router.route("/:videoId").get(getVideoById)
+
+router
+    .route("/:videoId")
+    .patch(upload.single("thumbnail"), updateVideoDetails)
+    .delete(deleteVideo)
 
 export default router
