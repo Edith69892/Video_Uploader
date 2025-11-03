@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": " -r dotenv/config --experimental-json-modules ./src/index.js",
+    "dev": "nodemon -r dotenv/config --experimental-json-modules ./src/index.js",
     "st" : "node ./src/index.js "
   },
   "repository": {
