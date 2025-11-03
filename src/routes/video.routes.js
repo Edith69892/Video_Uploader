@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { deleteVideo, getAllPublishedVideos, publishVideo, updateVideoDetails } from "../controllers/video.controller.js";
+import { deleteVideo, getAllPublishedVideos, getVideoById, publishVideo, updateVideoDetails } from "../controllers/video.controller.js";
 import { verifyJwt } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 
@@ -19,6 +19,7 @@ router.route("/").post(
         }
     ]), publishVideo)
     .get(getAllPublishedVideos)
+    .get(getVideoById)
 
 router.route("/:videoId").patch(upload.single("thumbnail"), updateVideoDetails)
 .delete(deleteVideo)
