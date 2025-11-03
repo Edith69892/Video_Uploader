@@ -3,6 +3,9 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { uploadFileOnCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponsse.js";
+import jwt from "jsonwebtoken";
+
+import { generateRefreshAndAccessToken } from "../utils/generateTokens.js";
 
 
 const registerUser = asyncHandler(async (req, res, next) => {
@@ -64,9 +67,38 @@ const login = asyncHandler( async (req,res,next) => {
         throw new ApiError(401, "Password incorrect.",{})
     }
 
+    // const accessToken =  jwt.sign(
+    //     {_id: user._id},
+    //     "raghav",
+    //     {expiresIn : "1d"}
+    //  )
+
+    //  console.log(accessToken);
+     
+    //  const refreshToken =  jwt.sign(
+    //      {_id: user._id},
+    //      "Kumar",
+    //      {expiresIn : "10d"}
+    //   )
+    //  console.log(refreshToken);
+    
+    const {accessToken, refreshToken} = await generateRefreshAndAccessToken(user._id)
+
     const loggedInUser = await User.findById(user?._id).select("-password -refreshToken");
 
-    return res.status(200).json(new ApiResponse(200, "User logged in successfully.", loggedInUser))
+    const options = {
+        httpOnly : true,
+        secure : true
+    }
+
+    return res
+    .status(200)
+    .cookie("accessToken", accessToken, options)
+    .cookie("refreshToken", refreshToken, options)
+    .json(new ApiResponse(200, "User logged in successfully.", {loggedInUser, accessToken, refreshToken}))
 }) 
 
+
+
 export {registerUser, login}
+
