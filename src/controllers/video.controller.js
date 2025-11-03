@@ -109,4 +109,12 @@ const deleteVideo = asyncHandler( async (req,res,next) => {
     return res.status(200).json(new ApiResponse(200 , "deleted sucessfully."))
 })
 
-export {publishVideo, updateVideoDetails, deleteVideo}
+const getAllPublishedVideos = asyncHandler(async (req,res,next) => {
+    const publishVideos = await Video.find({isPublished : true})
+    .sort({createdAt : -1})
+    .populate("owner", "avatar userName")
+    
+    return res.status(200).json(new ApiResponse(200, "Published videos fetched successfully", publishVideos))
+})
+
+export {publishVideo, updateVideoDetails, deleteVideo, getAllPublishedVideos}
