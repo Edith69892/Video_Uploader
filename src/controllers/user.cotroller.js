@@ -100,14 +100,37 @@ const login = asyncHandler(async (req, res, next) => {
 })
 
 const logout = asyncHandler(async (req, res, next) => {
-    return res.status(200).json(new ApiResponse(200, "userLogout successfully.", req.user.userName))
+
+    const user = await User.findById(req.user?._id);
+
+    if (!user) {
+        throw new ApiError(400, "user not found.")
+    }
+
+    await User.findByIdAndUpdate(user?._id, {
+        $unset: {
+            refreshToken: 1
+        }
+    }, {
+        new: true
+    })
+
+    const options = {
+        httpOnly: true,
+        secure: true
+    }
+    return res
+        .status(200)
+        .clearCookie("accessToken", options)
+        .clearCookie("refreshToken", options)
+        .json(new ApiResponse(200, "userLogout successfully.", req.user.userName))
 })
 
-const getUser = asyncHandler(async (req,res,next) => {
+const getUser = asyncHandler(async (req, res, next) => {
     const user = await User.findById(req.user?._id).select("-password -refreshToken")
-    const videos = await Video.find({owner : user._id, isPublished: true}).sort({createdAt : -1}).select("title description video thumbnail  createdAt");
+    const videos = await Video.find({ owner: user._id, isPublished: true }).sort({ createdAt: -1 }).select("title description video thumbnail  createdAt");
 
-    return res.status(200).json(new ApiResponse(200, "User details fetched Successfully.", {user: user,videos : videos}))
+    return res.status(200).json(new ApiResponse(200, "User details fetched Successfully.", { user: user, videos: videos }))
 })
 
 export { registerUser, login, logout, getUser }
