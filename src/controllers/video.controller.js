@@ -154,4 +154,23 @@ const togglePublishedStatus = asyncHandler(async (req, res, next) => {
         );
 })
 
-export { publishVideo, updateVideoDetails, deleteVideo, getAllPublishedVideos, getVideoById, togglePublishedStatus }
+const searchVideo = asyncHandler(async (req, res, next) => {
+    const { query } = req.query;
+
+    if (!query) {
+        throw new ApiError(400, "Search query required");
+    }
+
+    const videos = await Video.find({
+        isPublished: true,
+        $or: [
+            { title: { $regex: query, } },
+            { description: { $regex: query } }
+        ]
+    }).populate("owner", "avatar userName")
+
+    return res.status(200).json(new ApiResponse(200, "Search results fetched successfully.", videos))
+
+})
+
+export { publishVideo, updateVideoDetails, deleteVideo, getAllPublishedVideos, getVideoById, togglePublishedStatus, searchVideo }
