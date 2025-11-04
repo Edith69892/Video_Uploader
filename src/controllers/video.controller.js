@@ -54,7 +54,7 @@ const updateVideoDetails = asyncHandler(async (req, res, next) => {
     const video = await Video.findById(videoId);
 
     if (video?.owner.toString() !== req.user?._id.toString()) {
-        throw new ApiError(401, "You don’t have permission to update this video because you’re not the owner.")
+        throw new ApiError(401, "You don't have permission to update this video because you're not the owner.")
     }
 
     const oldThumbnailId = video.thumbnail.public_id
@@ -87,7 +87,7 @@ const updateVideoDetails = asyncHandler(async (req, res, next) => {
         }
     }
 
-    return res.status(200).json(new ApiResponse(200, "Video update successfully."))
+    return res.status(200).json(new ApiResponse(200, "Video updated successfully."))
 })
 
 
@@ -97,7 +97,7 @@ const deleteVideo = asyncHandler(async (req, res, next) => {
     const video = await Video.findById(videoId);
 
     if (video?.owner.toString() !== req.user?._id.toString()) {
-        throw new ApiError(401, "You don’t have permission to delete this video because you’re not the owner.")
+        throw new ApiError(401, "You don't have permission to delete this video because you're not the owner.")
     }
 
     await cloudinary.uploader.destroy(video.video.public_id, { resource_type: "video" });
@@ -105,7 +105,7 @@ const deleteVideo = asyncHandler(async (req, res, next) => {
 
     await Video.findByIdAndDelete(videoId);
 
-    return res.status(200).json(new ApiResponse(200, "deleted sucessfully."))
+    return res.status(200).json(new ApiResponse(200, "Deleted successfully."))
 })
 
 const getAllPublishedVideos = asyncHandler(async (req, res, next) => {
@@ -121,6 +121,9 @@ const getVideoById = asyncHandler(async (req, res, next) => {
 
     const video = await Video.findById(videoId).populate("owner", "userName avatar");
 
+    if (!video) {
+        throw new ApiError(404, "Video not found");
+    }
     return res.status(200).json(new ApiResponse(200, "Video fetched successfully.", video))
 })
 
@@ -146,7 +149,7 @@ const togglePublishedStatus = asyncHandler(async (req, res, next) => {
             new ApiResponse(
                 200,
                 toggledVideo,
-                "video publish status toggled successfully"
+                "Video publish status toggled successfully."
             )
         );
 })
